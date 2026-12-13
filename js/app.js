@@ -18,8 +18,8 @@
       walk: ['organization.size-up'], main: ['organization.size-up'], related: ['organization.size-up-worksheet', 'organization.team-structure'] },
     { id: 'safe', n: 2, title: 'Is it safe?', sub: 'Damage level: rescue or not', hot: true,
       main: ['safety.rescue-by-damage'], related: ['safety.damage-task-matrix', 'safety.sar-safety', 'safety.ppe'] },
-    { id: 'triage', n: 3, title: 'START triage', sub: '30-2-Can Do: Immediate / Delayed / Minor / Black', hot: true, after: 'tags',
-      walk: ['triage.six-steps'], main: ['triage.start-flow', 'triage.categories'], related: ['triage.rpm', 'triage.airway', 'triage.bleeding', 'triage.shock', 'triage.scene'] },
+    { id: 'triage', n: 3, title: 'START triage', sub: '30-2-Can Do: R / Y / G / B', hot: true, after: 'tags',
+      main: ['triage.start-flow', 'triage.categories'], related: ['triage.rpm', 'triage.airway', 'triage.bleeding', 'triage.shock', 'triage.scene'] },
     { id: 'bleeding', n: 4, title: 'Stop the bleeding', sub: 'Pressure, tourniquet, shock, warmth', hot: true,
       walk: ['lifesaving.direct-pressure', 'lifesaving.tourniquet', 'lifesaving.shock', 'lifesaving.body-temp'],
       main: ['lifesaving.direct-pressure', 'lifesaving.tourniquet', 'lifesaving.shock', 'lifesaving.body-temp'], related: ['lifesaving.bleeding-signs', 'firstaid.wounds'] },
@@ -39,7 +39,7 @@
       main: [], related: ['triage.categories', 'organization.team-report', 'organization.documentation'] },
   ];
   const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
-  const SECTION_ICON = { safety: '\u26A0\uFE0F', organization: '\uD83E\uDDED', triage: '\uD83C\uDFF7\uFE0F', lifesaving: '\u2764\uFE0F', firstaid: '\uD83E\uDE79', medops: '\u2695\uFE0F',
+  const SECTION_ICON = { safety: '\u26A0\uFE0F', organization: '\uD83E\uDDED', communications: '\uD83D\uDCFB', triage: '\uD83C\uDFF7\uFE0F', lifesaving: '\u2764\uFE0F', firstaid: '\uD83E\uDE79', medops: '\u2695\uFE0F',
     psych: '\uD83E\uDD1D', fire: '\uD83D\uDD25', utilities: '\uD83D\uDD27', hazmat: '\u2623\uFE0F', sar: '\uD83D\uDD26', terrorism: '\uD83D\uDEA8', prep: '\uD83C\uDF92' };
   const REVIEW_LBL = { conflict: 'Manual conflict: instructor review', gap: 'Source gap: instructor review', verify: 'Instructor review: verify', transcription: 'Instructor review: verify' };
   const PRI_LABEL = { critical: 'Critical', field: 'Field', reference: 'Reference', background: 'Background' };
@@ -49,12 +49,13 @@
   // 'C-cover' / 'C-N' = Milton Township CERT Code of Conduct cover / printed page N
   const FEMA_CITE = 'FEMA CERT Basic PM (2019)', TRIAGE_CITE = 'FEMA CERT Triage & MCI unit', COC_CITE = 'Milton Twp. CERT Code of Conduct';
   function citeParts(c) {
-    const isT = (x) => /^T-\d+$/.test(x), isC = (x) => /^C-(cover|\d+)$/.test(x);
-    const f = (c || []).filter((x) => !isT(x) && !isC(x)), t = (c || []).filter(isT).map((x) => x.slice(2));
+    const isT = (x) => /^T-\d+$/.test(x), isC = (x) => /^C-(cover|\d+)$/.test(x), isMT = (x) => x === 'MT';
+    const f = (c || []).filter((x) => !isT(x) && !isC(x) && !isMT(x)), t = (c || []).filter(isT).map((x) => x.slice(2));
     const cc = (c || []).filter(isC).map((x) => x.slice(2));
     const out = [];
     if (f.length) out.push(FEMA_CITE + ', p. ' + f.join(', '));
     if (t.length) out.push(TRIAGE_CITE + ', p. ' + t.join(', '));
+    if ((c || []).some(isMT)) out.push('Milton Township CERT (Diane Lehrman)');
     if (cc.length) {
       const pg = cc.filter((x) => x !== 'cover');
       out.push(COC_CITE + ', ' + [cc.includes('cover') ? 'cover' : '', pg.length ? 'p. ' + pg.join(', ') : ''].filter(Boolean).join(', '));
@@ -131,6 +132,24 @@
     return `<div class="box info"><span class="lbl">Notes</span><ul class="plain">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
   }
   function priChip(p) { return `<span class="chip ${esc(p)}">${esc(PRI_LABEL[p] || p)}</span>`; }
+  function medicalPending(sectionId) {
+    if (!sectionId || S.c.app.reviewed || S.c.app.medicalReviewed) return false;
+    return S.c.app.medicalSections.includes(sectionId);
+  }
+  function startChartHTML() {
+    const row = (cls, word, mark, body) => `<div class="sc-row ${cls}"><div class="sc-tag"><b>${mark}</b><span>${word}</span></div><div class="sc-copy">${body}</div></div>`;
+    return `<figure class="startchart">
+      <figcaption class="sc-head"><strong>START Triage</strong><span>Assess, treat (use bystanders)</span><span>When you have a color: STOP \u00B7 TAG \u00B7 MOVE ON</span></figcaption>
+      ${row('minor', 'MINOR', 'G', '<p>Move walking wounded</p>')}
+      ${row('black', 'BLACK', 'B', '<p>No respirations after 2 attempts to open the airway</p>')}
+      ${row('immediate', 'IMMEDIATE', 'R', '<ul><li>Breathing but unconscious</li><li>Respirations \u2265 30/min</li><li>Capillary refill \u2265 2 seconds. Control bleeding.</li><li>Unable to follow simple commands</li></ul>')}
+      ${row('delayed', 'DELAYED', 'Y', '<p>Otherwise (follows simple commands, not mobile)</p>')}
+      <div class="sc-remember"><strong>REMEMBER</strong><span>Respirations \u2265 30</span><span>Perfusion \u2265 2 seconds</span><span>Mental status: Can Do</span></div>
+      <p class="sc-note">Child triage: 8 years old or less, use mental status.</p>
+      <p class="sc-note sc-emph">Triage is based on RPM and not the injury. Two people can have the exact injury, but are different categories of triage.</p>
+      <p class="cite">Source: Milton Township CERT (Diane Lehrman).</p>
+    </figure>`;
+  }
 
   // full topic body (used by topic pages and tool pages)
   function topicBlock(id, opts) {
@@ -142,6 +161,7 @@
     let h = '';
     if (opts.heading !== false) h += `<h2>${esc(t.title)}</h2>`;
     h += `<div class="metarow">${priChip(t.fieldPriority)}${flags}<span class="cite">${citeHtml(t.cite)}</span></div>`;
+    if (id === 'triage.rpm' || id === 'triage.start-flow') h += startChartHTML();
     if (t.summary) h += `<p class="summary">${esc(t.summary)}</p>`;
     h += warningsHTML(t.warnings);
     h += reviewHTML(t);
@@ -151,7 +171,10 @@
       h += `<div class="btnrow"><a class="btn primary big" href="${href.walk(id)}">\u25B6 Step-by-step (${t.steps.length} steps)</a></div>`;
       h += stepsHTML(t.steps);
     }
-    if (t.items && t.items.length) h += (t.steps && t.steps.length ? '<h3>Also check</h3>' : '') + itemsHTML(t.items);
+    if (t.items && t.items.length) {
+      const also = (id === 'triage.airway' || id === 'lifesaving.airway') ? 'Also available' : 'Also check';
+      h += (t.steps && t.steps.length ? `<h3>${also}</h3>` : '') + itemsHTML(t.items);
+    }
     h += tablesHTML(t.tables);
     h += notesHTML(t.notes);
     if (opts.link) h += `<p><a href="${href.topic(id)}">Open this topic on its own page</a></p>`;
@@ -175,11 +198,11 @@
     if (u.startsWith('YES')) return 'go';
     return 'neutral';
   }
-  const CAT = { immediate: ['IMMEDIATE', '\u201CI\u201D', 'RED'], delayed: ['DELAYED', '\u201CD\u201D', 'YELLOW'], minor: ['MINOR', '\u201CM\u201D', 'GREEN'], black: ['BLACK', 'Black', 'BLACK'] };
+  const CAT = { immediate: ['IMMEDIATE', 'R', 'RED'], delayed: ['DELAYED', 'Y', 'YELLOW'], minor: ['MINOR', 'G', 'GREEN'], black: ['BLACK', 'B', 'BLACK'] };
   function verdictHTML(a) {
     if (a.category && CAT[a.category]) {
       const [name, mark, color] = CAT[a.category];
-      const meta = a.category === 'black' ? 'Status: Black' : `Tag ${esc(mark)} \u00B7 ${color}`;
+      const meta = a.category === 'black' ? 'Status: Black \u00B7 Tag B' : `Tag ${esc(mark)} \u00B7 ${color}`;
       return `<div class="verdict tag tag-${a.category}" role="status" data-category="${a.category}"><span class="vh">${name}</span><span class="tagmeta">${meta}</span><p>${esc(a.text)}${citeSpan(a.cite)}</p>` +
         `<button type="button" class="btn big counttag" data-cat="${a.category}">+1 ${name} to tag tally</button>${a.category === 'immediate' ? `<a class="btn big" href="${href.topic('triage.shock')}">Treat for shock: steps</a>` : ''}</div>`;
     }
@@ -282,7 +305,7 @@
     setHeader('', null); setTab('home');
     const c = S.c;
     let h = '';
-    if (!c.app.reviewed) h += `<a class="notice draft compact" href="#/about"><strong>DRAFT: not for field use yet.</strong> Pending CERT instructor review. Not a FEMA product. \u203A</a>`;
+    if (!c.app.reviewed) h += `<a class="notice draft compact" href="#/about"><strong>DRAFT: not for field use yet.</strong> Medical review is complete. Pending full leadership sign-off. Not a FEMA product. \u203A</a>`;
     if (!isStandalone() && !store.get('installHintDismissed', false)) {
       h += `<div class="notice install compact"><a href="#/install" class="grow"><strong>Use it offline:</strong> ${isIOS() ? 'Safari <span class="kbd">Share \u2191</span> \u2192 <span class="kbd">Add to Home Screen</span>' : 'browser menu \u2192 Install app'} \u203A</a><button type="button" class="iconbtn x" id="hideInstall" aria-label="Hide install tip">\u2715</button></div>`;
     }
@@ -299,7 +322,7 @@
     const s = S.c.sections.find((x) => x.id === id);
     if (!s) return vNotFound(v);
     setHeader(s.title, '#/'); setTab('home');
-    const med = S.c.app.medicalSections.includes(s.id) && !S.c.app.reviewed;
+    const med = medicalPending(s.id);
     let h = `<p class="summary">${esc(s.summary)}</p>`;
     if (med) h += `<div class="box review"><span class="lbl">\u2691 Pending instructor review</span>${esc(S.c.app.reviewNote)}</div>`;
     h += '<ul class="list">' + s.topics.map((t) => `<li><a class="listlink" href="${href.topic(s.id + '.' + t.id)}"><span class="grow">${esc(t.title)}<span class="sub">${esc(PRI_LABEL[t.fieldPriority])} \u00B7 ${esc(t.type)}${t.review ? ' \u00B7 \u2691 review' : ''}${t.localProtocol ? ' \u00B7 \uD83D\uDCCD local' : ''}</span></span></a></li>`).join('') + '</ul>';
@@ -311,7 +334,7 @@
     const sid = S.sectionOf[id];
     setHeader(t.title, href.section(sid)); setTab('home');
     v.innerHTML = '';
-    if (S.c.app.medicalSections.includes(sid) && !S.c.app.reviewed) {
+    if (medicalPending(sid)) {
       const n = document.createElement('div'); n.className = 'box review';
       n.innerHTML = `<span class="lbl">\u2691 Pending instructor review</span>Medical content has not yet been reviewed by a CERT instructor.`;
       v.appendChild(n);
@@ -333,7 +356,7 @@
       const n = flatten(tool.walk).length;
       h += `<div class="btnrow"><a class="btn primary big" href="${href.walk(tool.id)}">\u25B6 Step-by-step (${n} cards)</a></div>`;
     }
-    const med = !S.c.app.reviewed && tool.main.some((tid) => S.c.app.medicalSections.includes(S.sectionOf[tid]));
+    const med = tool.main.some((tid) => medicalPending(S.sectionOf[tid]));
     if (med) h = `<div class="box review"><span class="lbl">\u2691 Pending instructor review</span>Medical content has not yet been reviewed by a CERT instructor.</div>` + h;
     top.innerHTML = h; v.appendChild(top);
     if (tool.builder === 'tally') { mountTagTally(v); mountTally(v); }
@@ -455,14 +478,17 @@
       const t = store.get('tags', {}), up = store.get('tagsUpdated', null);
       const total = cats.reduce((n, k) => n + (t[k] || 0), 0);
       const when = up ? new Date(up).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '\u2013';
-      return `Triage tags, status as of ${when}\n` + cats.map((k) => (k === 'black' ? 'Black' : `${CAT[k][0][0] + CAT[k][0].slice(1).toLowerCase()} (${CAT[k][1].replace(/[\u201C\u201D]/g, '"')}, ${CAT[k][2].toLowerCase()})`) + `: ${t[k] || 0}`).join('\n') + `\nTotal: ${total}`;
+      return `Triage tags, status as of ${when}\n` + cats.map((k) => {
+        const name = k === 'black' ? 'Status: Black' : (CAT[k][0][0] + CAT[k][0].slice(1).toLowerCase());
+        return `${name} (${CAT[k][1]}, ${CAT[k][2].toLowerCase()}): ${t[k] || 0}`;
+      }).join('\n') + `\nTotal: ${total}`;
     };
     function render() {
       const t = store.get('tags', {});
       let h = `<h2>Triage tag tally</h2><div class="box info"><span class="lbl">Counts only</span>A quick count of casualties by category (FEMA CERT Triage &amp; MCI unit, p. 19, 20). No names, conditions, or locations. Counts stay on this device until you reset them.</div>`;
-      h += '<div class="tgroup">' + cats.map((k) => `<div class="trow tagrow tag-${k}"><span class="tl"><span class="tagdot tag-${k}" aria-hidden="true"></span>${CAT[k][0]}${k === 'black' ? '' : ` <small>${esc(CAT[k][1])}</small>`}</span><button type="button" class="minus" data-tag="${k}" aria-label="${CAT[k][0]} minus one">\u2212</button><span class="tv" aria-live="polite" data-tv="${k}">${t[k] || 0}</span><button type="button" class="plus" data-tag="${k}" aria-label="${CAT[k][0]} plus one">+</button></div>`).join('') + '</div>';
+      h += '<div class="tgroup">' + cats.map((k) => `<div class="trow tagrow tag-${k}"><span class="tl"><span class="tagdot tag-${k}" aria-hidden="true"></span>${CAT[k][0]} <small>${esc(CAT[k][1])}</small></span><button type="button" class="minus" data-tag="${k}" aria-label="${CAT[k][0]} minus one">\u2212</button><span class="tv" aria-live="polite" data-tv="${k}">${t[k] || 0}</span><button type="button" class="plus" data-tag="${k}" aria-label="${CAT[k][0]} plus one">+</button></div>`).join('') + '</div>';
       h += `<pre class="readout tagreadout">${esc(readout())}</pre><div class="btnrow"><button type="button" class="btn" id="tagCopy">Copy tag read-out</button><button type="button" class="btn warn" id="tagReset">Reset tag counts</button></div>`;
-      h += '<p class="small muted">Record official numbers on your program\u2019s documentation form. Never abbreviate Black to \u201CD\u201D (FEMA CERT Triage &amp; MCI unit, p. 16). Illinois rule: use only \u201CBlack\u201D for this category. <a href="#/about">Why</a></p>';
+      h += '<p class="small muted">Record official numbers on your program\u2019s documentation form. Mark Status: Black with B, never D (FEMA CERT Triage &amp; MCI unit, p. 16). Illinois rule: use only \u201CStatus: Black\u201D for this category. <a href="#/about">Why</a></p>';
       el.innerHTML = h;
     }
     el.addEventListener('click', (e) => {
@@ -487,7 +513,7 @@
   function mountMarking(v) {
     const el = document.createElement('div');
     v.appendChild(el);
-    const st = { mode: 'entry', id: '', tin: '', tout: '', right: '', live: '', dcount: '', taken: '' };
+    const st = { mode: 'entry', id: '', tin: '', tout: '', right: '', g: '', y: '', r: '', b: '', taken: '' };
     const wrapT = (s, n) => {   // word-aware wrap, max 3 lines
       const out = []; let line = '';
       String(s || '').split(/\s+/).filter(Boolean).forEach((w) => {
@@ -498,10 +524,13 @@
       return out.slice(0, 3);
     };
     function svg() {
-      const tx = (x, y, lines, anchor) => lines.map((l, i) => `<text x="${x}" y="${y + i * 22}" text-anchor="${anchor || 'middle'}" font-size="19" font-weight="700" fill="#111" font-family="-apple-system, Helvetica, Arial, sans-serif">${esc(l)}</text>`).join('');
+      const tx = (x, y, lines, anchor) => lines.map((l, i) => {
+        const size = /^G:/.test(l) ? 15 : 19;
+        return `<text x="${x}" y="${y + i * 22}" text-anchor="${anchor || 'middle'}" font-size="${size}" font-weight="700" fill="#111" font-family="-apple-system, Helvetica, Arial, sans-serif">${esc(l)}</text>`;
+      }).join('');
       let s = '<svg viewBox="0 0 400 400" role="img" aria-label="Search marking preview">';
-      s += '<line x1="40" y1="360" x2="360" y2="40" stroke="#d1001c" stroke-width="12" stroke-linecap="round"/>';
-      if (st.mode === 'exit') s += '<line x1="40" y1="40" x2="360" y2="360" stroke="#d1001c" stroke-width="12" stroke-linecap="round"/>';
+      s += '<line x1="40" y1="40" x2="360" y2="360" stroke="#d1001c" stroke-width="12" stroke-linecap="round"/>';
+      if (st.mode === 'exit') s += '<line x1="360" y1="40" x2="40" y2="360" stroke="#d1001c" stroke-width="12" stroke-linecap="round"/>';
       s += tx(95, 195, wrapT(st.id || 'ID', 8));
       const top = [st.tin ? 'IN ' + st.tin : 'date/time in'];
       if (st.mode === 'exit') top.push(st.tout ? 'OUT ' + st.tout : 'time out');
@@ -509,7 +538,8 @@
       if (st.mode === 'exit') {
         s += tx(305, 185, wrapT(st.right || 'areas / hazards', 9));
         const b = [];
-        if (st.live !== '' || st.dcount !== '') b.push(`${st.live || 0}-L  ${st.dcount || 0}-D`); else b.push('L / D');
+        const n = (k) => String(st[k] === '' ? 0 : st[k]);
+        b.push(`G:${n('g')} Y:${n('y')} R:${n('r')} B:${n('b')}`);
         if (st.taken) b.push(...wrapT('to ' + st.taken, 16));
         s += tx(200, 300, b);
       }
@@ -517,15 +547,16 @@
     }
     function render() {
       const f = (k, label, ph, type) => `<div class="field"><label for="m_${k}">${label}</label><input id="m_${k}" data-k="${k}" ${type === 'num' ? 'inputmode="numeric" pattern="[0-9]*"' : ''} autocomplete="off" autocorrect="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(st[k])}"></div>`;
-      let h = `<div class="box info"><span class="lbl">Not saved</span>This builder shows what to write. Nothing you type is stored. Mark next to the door, not on it or where it swings (FEMA CERT Basic PM (2019), p. 7-15).</div>`;
-      h += `<div class="seg" role="group" aria-label="Entry or exit"><button type="button" data-mode="entry" class="${st.mode === 'entry' ? 'on' : ''}">Entering (/)</button><button type="button" data-mode="exit" class="${st.mode === 'exit' ? 'on' : ''}">Exiting (X)</button></div>`;
+      let h = `<div class="box info"><span class="lbl">Not saved</span>This builder shows what to write. Nothing you type is stored. On entry draw \\ from top-left to bottom-right. On exit add / to complete the X. Bottom quadrant: G:n Y:n R:n B:n. Mark next to the door, not on it or where it swings (FEMA CERT Basic PM (2019), p. 7-15).</div>`;
+      h += `<div class="seg" role="group" aria-label="Entry or exit"><button type="button" data-mode="entry" class="${st.mode === 'entry' ? 'on' : ''}">Entering (\\)</button><button type="button" data-mode="exit" class="${st.mode === 'exit' ? 'on' : ''}">Exiting (X)</button></div>`;
       h += `<div class="marking"><div class="svgwrap">${svg()}</div><div class="fields">`;
       h += f('id', 'Left (9 o\u2019clock): agency / group ID', 'e.g. CERT 3');
       h += `<div class="two">${f('tin', 'Top: date & time IN', 'MM/DD HH:MM')}${st.mode === 'exit' ? f('tout', 'Top: time OUT', 'HH:MM') : '<div></div>'}</div>`;
       h += '<div class="btnrow"><button type="button" class="btn" id="mNow">Fill \u201Cnow\u201D</button></div>';
       if (st.mode === 'exit') {
         h += f('right', 'Right: areas searched, hazards', 'e.g. 1st fl, gas');
-        h += `<div class="two">${f('live', 'Bottom: L (living)', '0', 'num')}${f('dcount', 'Bottom: D count (see Local Protocols)', '0', 'num')}</div>`;
+        h += `<div class="two">${f('g', 'Bottom: Minor (G)', '0', 'num')}${f('y', 'Bottom: Delayed (Y)', '0', 'num')}</div>`;
+        h += `<div class="two">${f('r', 'Bottom: Immediate (R)', '0', 'num')}${f('b', 'Bottom: Status: Black (B)', '0', 'num')}</div>`;
         h += f('taken', 'Bottom: where survivors were taken', 'e.g. treatment area');
       }
       h += '</div></div>';
@@ -534,7 +565,7 @@
     el.addEventListener('input', (e) => {
       const k = e.target.dataset.k; if (!k) return;
       let val = e.target.value.slice(0, 40);
-      if (k === 'live' || k === 'dcount') val = val.replace(/\D/g, '').slice(0, 3);
+      if (k === 'g' || k === 'y' || k === 'r' || k === 'b') val = val.replace(/\D/g, '').slice(0, 3);
       st[k] = val; $('.svgwrap', el).innerHTML = svg();
     });
     el.addEventListener('click', (e) => {
@@ -567,6 +598,13 @@
       S.index.push({ href: href.topic(id), title: t.title, where: s.title, body, nt: norm(t.title), nb: norm(body + ' ' + s.title) });
     }));
     TOOLS.forEach((t) => S.index.push({ href: href.tool(t.id), title: 'Quick tool: ' + t.title, where: 'Quick tools', body: t.sub, nt: norm(t.title), nb: norm(t.sub) }));
+    [
+      ['#/team', 'Team', 'Incident Command, Search, Transport, Medical, Team Lead, CERTCOMM'],
+      ['#/team/ic', 'Team: Incident Command (IC)', 'IC and Deputy IC manage the overall incident. Size-up, safety, command, team report.'],
+      ['#/team/search', 'Team: Search', 'No CPR during Search. 6 Steps of Search, START triage, search marking.'],
+      ['#/team/transport', 'Team: Transport', 'Milton Township Transport Priorities. No CPR during Transport. Medical treatment area.'],
+      ['#/team/medical', 'Team: Medical', 'Medical Team triage priority Immediate, Delayed, then Minor. CPR only in the Medical Treatment Area.'],
+    ].forEach(([hrefTo, title, body]) => S.index.push({ href: hrefTo, title, where: 'Team', body, nt: norm(title), nb: norm(body + ' team milton township') }));
     const coc = S.c.codeOfConduct;
     if (coc) {
       const flat = (items) => (items || []).map((i) => i.text + ' ' + flat(i.items)).join(' ');
@@ -649,17 +687,24 @@
     const paras = String(it.value).split(/\n{2,}/).map((p) => `<p>${contactHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
     return `<div class="box ok">${paras}</div>`;
   }
-  function vLocal(v) {
+  function vLocal(v, focusId) {
     setHeader('Local Protocols', '#/'); setTab('local');
     const lp = S.lp;
+    const pending = lp.items.filter((it) => it.placeholder || !it.value);
     let h = `<div class="notice draft"><strong>${esc(lp.status)}</strong></div>`;
-    h += '<p>The FEMA manual leaves most of these items to your sponsoring agency. Until the Milton Township CERT program fills them in, follow your team leader and your training.</p>';
+    h += pending.length
+      ? `<p>${pending.length} item${pending.length === 1 ? '' : 's'} still need program text. Follow your team leader and your training for those.</p>`
+      : '<p>These are the Milton Township CERT local protocols for this draft. The field guide stays DRAFT until full leadership sign-off. Follow your team leader and your training.</p>';
     h += lp.items.map((it) => {
       const linked = it.topic && T(it.topic) ? ` <a href="${href.topic(it.topic)}">Related topic</a>` : '';
       return `<section id="lp-${esc(it.id)}"><h3>${esc(it.title)}</h3><p class="small">${esc(it.why)}${citeSpan(it.cite)}${linked}</p>${protocolValueHtml(it)}</section>`;
     }).join('');
     h += `<p class="small muted">For maintainers: ${esc(lp.howToEdit)}</p>`;
     v.innerHTML = h;
+    if (focusId) {
+      const el = document.getElementById('lp-' + focusId);
+      if (el) setTimeout(() => el.scrollIntoView(), 0);
+    }
   }
 
   // ---------- code of conduct (program document, verbatim) ----------
@@ -728,7 +773,7 @@
     h += '<p class="small" id="logoCredit">The CERT logo is owned by the Federal Emergency Management Agency (FEMA).</p>';
     h += '<h2>Important</h2>';
     h += '<p>This app is a condensed field reference for the Milton Township CERT program. It is not a FEMA or Department of Homeland Security (DHS) product and is not endorsed by either agency. Local program adoption and display of the CERT logo do not imply federal endorsement.</p>';
-    h += '<p>The app does not replace the source manuals, your training, your team leader\u2019s instructions, or local protocols. Consult the original sources for complete information and exact wording. Medical and triage content is pending instructor review.</p>';
+    h += '<p>The app does not replace the source manuals, your training, your team leader\u2019s instructions, or local protocols. Consult the original sources for complete information and exact wording. Medical review is complete for Triage, Life-Threatening Conditions, Basic First Aid, and Disaster Medical Operations. This guide remains a draft until full leadership sign-off.</p>';
     h += '<h2>FEMA participant manual</h2>';
     h += '<p>Content is condensed and adapted from the <em>CERT Basic Training Participant Manual, 2019 Update (August 2019)</em>, published by FEMA\u2019s National CERT Program. Source credit: FEMA / Emergency Management Institute.</p>';
     h += '<p>Works prepared by federal employees as part of their official duties are public domain in the United States under 17 U.S.C. \u00a7105. This does not automatically include third-party photographs, illustrations, or other separately owned material appearing in the manual.</p>';
@@ -783,6 +828,118 @@
   }
   function vNotFound(v) { setHeader('Not found', '#/'); v.innerHTML = '<p>That page does not exist.</p><p><a class="btn" href="#/">Home</a></p>'; }
 
+  // ---------- team roles (links only; topic bodies stay on their own pages) ----------
+  function lpItem(id) { return (S.lp.items || []).find((it) => it.id === id); }
+  function topicLinks(ids) {
+    return '<ul class="list">' + ids.map((tid) => {
+      const t = T(tid); if (!t) return '';
+      const sec = S.c.sections.find((s) => s.id === S.sectionOf[tid]);
+      return `<li><a class="listlink" href="${href.topic(tid)}"><span class="grow">${esc(t.title)}<span class="sub">${esc(sec ? sec.title : '')}</span></span></a></li>`;
+    }).join('') + '</ul>';
+  }
+  function toolLinks(ids) {
+    return '<div class="grid">' + ids.map((id) => {
+      const t = TOOL[id]; if (!t) return '';
+      return `<a class="tile" href="${href.tool(id)}"><span class="num">${t.n}</span><span class="tt">${esc(t.title)}</span><span class="ts">${esc(t.sub)}</span></a>`;
+    }).join('') + '</div>';
+  }
+  function protoLinks(ids) {
+    return '<ul class="list">' + ids.map((id) => {
+      const it = lpItem(id); if (!it) return '';
+      return `<li><a class="listlink" href="#/local/${id}"><span class="grow">${esc(it.title)}<span class="sub">Local Protocols</span></span></a></li>`;
+    }).join('') + '</ul>';
+  }
+  function protoCallout(label, id, cls) {
+    const it = lpItem(id); if (!it || !it.value) return '';
+    return `<div class="box ${cls}"><span class="lbl">${esc(label)}</span><p>${esc(it.value).replace(/\n/g, '<br>')}</p><p><a href="#/local/${id}">Open in Local Protocols</a></p></div>`;
+  }
+  const ROLES = {
+    ic: {
+      title: 'Incident Command (IC)',
+      lead: 'IC and Deputy IC manage the overall incident. Search, Transport, and Medical each have a Team Lead. CERTCOMM is the Comms Leader.',
+      tools: ['sizeup', 'safe', 'tally'],
+      groups: [
+        ['Size-up and command', ['organization.mobilization', 'organization.size-up-worksheet', 'organization.ics-roles', 'organization.team-structure', 'organization.documentation', 'organization.team-report', 'organization.media']],
+        ['Safety', ['safety.priorities', 'safety.rescue-by-damage', 'safety.damage-task-matrix', 'safety.protective-actions']],
+        ['Scene and medical setup', ['triage.mci-actions', 'triage.scene', 'triage.categories', 'medops.treatment-areas', 'terrorism.no-activate', 'hazmat.hazmat-action']],
+        ['Communications', ['communications.channels', 'communications.relay', 'communications.backup', 'communications.check-in', 'communications.runners', 'communications.etiquette']],
+      ],
+      local: ['activation', 'staging', 'leadership', 'comms', 'numbers', 'media'],
+      also: [{ href: '#/local/transport', title: 'Transport Priorities', sub: 'Milton Township order for the Transport Team' }],
+    },
+    search: {
+      title: 'Search',
+      callouts: [{ label: 'No CPR during Search', id: 'cpr', cls: 'danger' }],
+      tools: ['safe', 'triage', 'marking', 'tally', 'crib'],
+      groups: [
+        ['Search steps', ['sar.six-steps']],
+        ['Triage', ['triage.start-flow', 'triage.rpm', 'triage.categories', 'triage.airway', 'triage.bleeding', 'triage.shock']],
+        ['Safety', ['safety.ppe', 'safety.sar-safety', 'safety.damage-task-matrix']],
+        ['Search and rescue', ['sar.sar-decide', 'sar.sar-sizeup', 'sar.abcd', 'sar.construction-damage', 'sar.voids', 'sar.search-marking', 'sar.interior-search', 'sar.exterior-search', 'sar.rescue-precautions', 'sar.carries']],
+        ['Utilities', ['utilities.gas']],
+        ['Communications', ['communications.check-in', 'communications.relay']],
+      ],
+      local: ['exterior', 'black-handling', 'comms', 'tags'],
+    },
+    transport: {
+      title: 'Transport',
+      callouts: [
+        { label: 'Milton Township Transport Priorities', id: 'transport', cls: 'caution' },
+        { label: 'No CPR during Transport', id: 'cpr', cls: 'danger' },
+      ],
+      tools: ['safe', 'tally'],
+      groups: [
+        ['Move and carry', ['sar.carries', 'sar.rescue-precautions', 'sar.crib']],
+        ['Medical treatment area', ['medops.spine', 'medops.treatment-areas', 'triage.categories', 'triage.scene']],
+        ['On the way', ['lifesaving.shock', 'lifesaving.body-temp', 'lifesaving.comfort', 'safety.ppe']],
+        ['Communications', ['communications.channels', 'communications.relay', 'communications.runners']],
+      ],
+      local: ['black-handling', 'comms', 'staging'],
+    },
+    medical: {
+      title: 'Medical',
+      callouts: [{ label: 'CPR only in the Medical Treatment Area', id: 'cpr', cls: 'danger' }],
+      priority: 'Medical Team triage priority: Immediate (Red / R), Delayed (Yellow / Y), then Minor (Green / G). CPR is permitted only in the Medical Treatment Area.',
+      tools: ['triage', 'bleeding', 'airway', 'h2t', 'tally'],
+      groups: [
+        ['Triage', ['triage.rpm', 'triage.categories', 'triage.airway', 'triage.bleeding', 'triage.shock', 'triage.gloves', 'triage.good-samaritan']],
+        ['Life-threatening conditions', ['lifesaving.approach', 'lifesaving.bleeding-signs', 'lifesaving.direct-pressure', 'lifesaving.tourniquet', 'lifesaving.shock', 'lifesaving.body-temp', 'lifesaving.airway', 'lifesaving.recovery-position', 'lifesaving.jaw-thrust', 'lifesaving.comfort', 'lifesaving.bleeding-stages']],
+        ['First aid', ['firstaid.burns-heat', 'firstaid.burns-chemical', 'firstaid.burn-classes', 'firstaid.wounds', 'firstaid.amputation', 'firstaid.impaled', 'firstaid.fractures', 'firstaid.splinting', 'firstaid.hypothermia', 'firstaid.frostbite', 'firstaid.heat', 'firstaid.stings']],
+        ['Medical operations', ['medops.mci-role', 'medops.functions', 'medops.treatment-areas', 'medops.head-to-toe', 'medops.spine', 'medops.hygiene']],
+        ['Disaster psychology', ['psych.stabilize', 'psych.lpc', 'psych.words', 'psych.reactions']],
+      ],
+      local: ['triage', 'tags', 'medops', 'black-handling', 'comms'],
+    },
+  };
+  function vTeam(v) {
+    setHeader('Team', '#/'); setTab('team');
+    const cards = [
+      ['ic', 'Incident Command (IC)', 'IC and Deputy IC run the incident. Size-up, safety, and the team report.'],
+      ['search', 'Search', '6 Steps of Search, marking, and field triage. No CPR during Search.'],
+      ['transport', 'Transport', 'Milton Township transport priorities. No CPR during Transport.'],
+      ['medical', 'Medical', 'Immediate, then Delayed, then Minor. CPR only in the treatment area.'],
+    ];
+    v.innerHTML = '<p class="summary">IC and Deputy IC manage the overall incident. Search, Transport, and Medical each have a Team Lead. CERTCOMM is the Comms Leader.</p><div class="rolegrid">' +
+      cards.map(([id, title, sub]) => `<a class="rolecard" href="#/team/${id}"><span class="rt">${title}</span><span class="rs">${sub}</span></a>`).join('') + '</div>';
+  }
+  function vTeamRole(v, id) {
+    const role = ROLES[id];
+    if (!role) return vNotFound(v);
+    setHeader(role.title, '#/team'); setTab('team');
+    let h = '';
+    if (role.lead) h += `<div class="box info"><span class="lbl">Command</span>${esc(role.lead)}</div>`;
+    if (role.priority) h += `<div class="box caution"><span class="lbl">Triage priority</span>${esc(role.priority)}</div>`;
+    (role.callouts || []).forEach((c) => { h += protoCallout(c.label, c.id, c.cls); });
+    h += '<h2>Quick Tools</h2>' + toolLinks(role.tools);
+    h += '<h2>Core Topics</h2>';
+    role.groups.forEach(([title, ids]) => { h += `<h3>${esc(title)}</h3>` + topicLinks(ids); });
+    if (role.also && role.also.length) {
+      h += '<ul class="list">' + role.also.map((a) => `<li><a class="listlink" href="${a.href}"><span class="grow">${esc(a.title)}<span class="sub">${esc(a.sub)}</span></span></a></li>`).join('') + '</ul>';
+    }
+    h += '<h2>Local Protocols</h2>' + protoLinks(role.local);
+    v.innerHTML = h;
+  }
+
   // ---------- router ----------
   function route() {
     const v = $('#view');
@@ -791,13 +948,16 @@
     const parts = (location.hash || '#/').slice(2).split('/').map((p) => { try { return decodeURIComponent(p); } catch (e) { return p; } });
     const [a, b, c2] = parts;
     try {
+      if (a === 't' && b === 'triage.six-steps') { location.replace('#/t/sar.six-steps'); return; }
+      if (a === 't' && b === 'triage.pitfalls') { location.replace('#/s/triage'); return; }
       if (!a) vHome(v);
       else if (a === 's') vSection(v, b);
       else if (a === 't') vTopic(v, b);
       else if (a === 'tool') vTool(v, b);
       else if (a === 'walk') vWalk(v, b, parseInt(c2 || '0', 10));
       else if (a === 'search') vSearch(v, b || '');
-      else if (a === 'local') vLocal(v);
+      else if (a === 'team') { if (b) vTeamRole(v, b); else vTeam(v); }
+      else if (a === 'local') vLocal(v, b);
       else if (a === 'about') vAbout(v);
       else if (a === 'install') vInstall(v);
       else if (a === 'coc') vCoc(v, b);
@@ -807,7 +967,7 @@
       v.innerHTML = '<p>Something went wrong showing this page.</p><p><a class="btn" href="#/">Home</a></p>';
       console.error(err);
     }
-    if (a !== 'coc' || !b) window.scrollTo(0, 0);
+    if (!((a === 'coc' && b) || (a === 'local' && b))) window.scrollTo(0, 0);
   }
   // walkthrough Next/Back replace history so the header Back returns to the tool
   document.addEventListener('click', (e) => {

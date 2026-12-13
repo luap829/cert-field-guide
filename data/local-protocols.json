@@ -1,7 +1,7 @@
 {
  "title": "Local Protocols - Milton Township CERT",
- "status": "PLACEHOLDERS. To be completed and approved by the Milton Township CERT program.",
- "howToEdit": "Edit app/data/local-protocols.json: replace each null \"value\" with approved text and set \"placeholder\": false. Rebuild to refresh the offline cache.",
+ "status": "Milton Township CERT local protocols for this draft. Medical review is complete. The field guide stays DRAFT until full leadership sign-off.",
+ "howToEdit": "Edit data/local-protocols.json. To mark an item as not yet provided, set \"placeholder\": true and \"value\": null. Rebuild to refresh the offline cache.",
  "items": [
   {
    "id": "code-of-conduct",
@@ -29,8 +29,8 @@
     "1-23"
    ],
    "topic": "organization.mobilization",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "CERT volunteers will be contacted by phone call or text for emergency deployment. For non-emergency community service deployments, these will be communicated in the weekly newsletter and the SignUp Genius app. DO NOT SELF DEPLOY! Wait to be contacted by CERT Leadership."
   },
   {
    "id": "staging",
@@ -42,8 +42,8 @@
     "1-23"
    ],
    "topic": "organization.mobilization",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "CERT IC will communicate the staging areas and Command Post locations via phone, text, or on the CERT two-way radios."
   },
   {
    "id": "leadership",
@@ -56,16 +56,16 @@
    ],
    "topic": "organization.mobilization",
    "placeholder": false,
-   "value": "Follow the CERT incident commander (IC) identified during your callout. Per CERT procedures, the first volunteer at the incident will assume temporary IC duties until the assigned IC arrives on scene."
+   "value": "Follow the CERT incident commander (IC) identified during your callout. Per CERT procedures, the first volunteer at the incident will assume temporary IC duties until the assigned IC arrives on scene. IC and Deputy IC manage the overall incident. Search, Transport, and Medical each have a Team Lead. CERTCOMM is the Comms Leader."
   },
   {
    "id": "comms",
    "title": "Communications (radio channels, check-in, runners)",
    "why": "Not specified in the manual; program-specific.",
    "cite": [],
-   "topic": null,
-   "placeholder": true,
-   "value": null
+   "topic": "communications.channels",
+   "placeholder": false,
+   "value": "Milton Township CERT. When at events, radios will be issued to you unless you have your own programmed to MT CERT frequencies. All radio frequencies run in the following order unless otherwise stated by CERTCOMM (Comms Leader) or CERT Command. IC will confirm the channel used.\n(Van) Channel 1 / FRS 1 — if the Van is at an event, use Channel 1.\nChannel 2 / FRS 2.\nChannel 3 / FRS 3.\nChannel 4 / FRS 4.\nIf the repeater is present, IC will inform you of the channel.\nRadio relay: if you are unable to reach IC but are able to reach a station that can talk to IC, contact that station and ask them to relay a message.\nBackup comms (important): if you are unable to contact anyone via radio, switch to cell phones. If both are down, use runners.\nCheck-in: during an event, IC may call over the radio to check on you.\nRunners: if radios and cell phones are down, runners can be used. Always send runners in pairs for safety."
   },
   {
    "id": "numbers",
@@ -97,8 +97,32 @@
     "T-16"
    ],
    "topic": "triage.categories",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "Milton Township CERT uses triage tags labeled R (Immediate / red), Y (Delayed / yellow), G (Minor / green), and B (Status: Black). Do not mark Status: Black as D. Building search markings put triage counts in the bottom quadrant as G:n Y:n R:n B:n."
+  },
+  {
+   "id": "transport",
+   "title": "Transport priorities (Milton Township)",
+   "why": "Milton Township order for the Transport Team. It overrides FEMA's Immediate-first transport order and is specific to this jurisdiction so other programs can replace it.",
+   "cite": [
+    "T-18",
+    "MT"
+   ],
+   "topic": "triage.categories",
+   "placeholder": false,
+   "value": "Milton Township CERT local protocol. This order overrides FEMA's Immediate-first transport order for the Transport Team. It is specific to Milton Township.\n1. Minor (Green / G) — Send back immediately to the medical treatment area under their own power.\n2. Delayed (Yellow / Y) — Transport back to the medical treatment area with a 2-person minimum transport team.\n3. Immediate (Red / R) — Transport back to the medical treatment area with a 2-person minimum transport team.\n4. Status: Black (B) — People identified with black triage tags are not to be moved except to allow rescue of other survivors."
+  },
+  {
+   "id": "cpr",
+   "title": "CPR only in the Medical Treatment Area",
+   "why": "Milton Township local rule. CPR is not part of Search or Transport, even for volunteers who are trained. Specific to this jurisdiction.",
+   "cite": [
+    "T-17",
+    "MT"
+   ],
+   "topic": "lifesaving.airway",
+   "placeholder": false,
+   "value": "Milton Township CERT local rule: CPR can only be performed in the Medical Treatment Area. Never perform CPR during Search or Transport activities, even if trained."
   },
   {
    "id": "medops",
@@ -108,8 +132,8 @@
     "3-1"
    ],
    "topic": "medops.functions",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "None."
   },
   {
    "id": "black-handling",
@@ -134,8 +158,8 @@
     "6-17"
    ],
    "topic": "utilities.gas",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "Follow first responder guidance."
   },
   {
    "id": "water",
@@ -180,8 +204,8 @@
     "1-26"
    ],
    "topic": "prep.liability",
-   "placeholder": true,
-   "value": null
+   "placeholder": false,
+   "value": "Nothing additional to add beyond Good Samaritan basics."
   }
  ]
 }
