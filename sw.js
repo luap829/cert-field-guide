@@ -2,7 +2,7 @@
    over each precache file except sw.js (relative path, 8-byte big-endian length, bytes)
    and over sw.js with this VERSION line set to an empty string. PRECACHE is every shipped file. */
 'use strict';
-const VERSION = '519c18ffb3ef';
+const VERSION = 'dc0ae94f1f30';
 const CACHE = 'cert-fg-' + VERSION;
 const PRECACHE = [
  "./",

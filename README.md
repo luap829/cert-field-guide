@@ -2,7 +2,7 @@
 
 An offline field reference for Milton Township CERT volunteers. It is an installable web app (PWA) for iPhone, iPad, and Android. It will be adopted as the official guide of the registered Milton Township CERT program once the final changes are made and approved.
 
-**Status: DRAFT. Not for field use until it has been reviewed.** The medical, triage, and procedural content is pending review by a CERT instructor and the local CERT program. Until then, use it for study only. In an incident, follow your training, your team leader, and local protocols.
+**Status: DRAFT. Not for field use until leadership sign-off.** Medical review is complete for Triage, Life-Threatening Conditions, Basic First Aid, and Disaster Medical Operations (Dec 13, 2026). The guide stays a draft until full leadership sign-off. Until then, use it for study only. In an incident, follow your training, your team leader, and local protocols.
 
 Live app: https://luap829.github.io/cert-field-guide/
 
