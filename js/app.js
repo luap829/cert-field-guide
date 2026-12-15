@@ -35,7 +35,7 @@
       main: ['sar.search-marking'], related: ['sar.interior-search', 'sar.voids'] },
     { id: 'crib', n: 10, title: 'Lift & crib', sub: 'Lift an inch, crib an inch',
       walk: ['sar.crib'], main: ['sar.crib'], related: ['sar.carries', 'sar.rescue-precautions'] },
-    { id: 'tally', n: 11, title: 'Tally: tags & team report', sub: 'Counts only, for your TL', builder: 'tally',
+    { id: 'tally', n: 11, title: 'Tally: tags & team report', sub: 'Counts only, for the IC', builder: 'tally',
       main: [], related: ['triage.categories', 'organization.team-report', 'organization.documentation'] },
   ];
   const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t]));
@@ -48,14 +48,19 @@
   // 'U-N' = FEMA 2019 manual page; 'T-N' = FEMA CERT Triage & MCI unit page N
   // 'C-cover' / 'C-N' = Milton Township CERT Code of Conduct cover / printed page N
   const FEMA_CITE = 'FEMA CERT Basic PM (2019)', TRIAGE_CITE = 'FEMA CERT Triage & MCI unit', COC_CITE = 'Milton Twp. CERT Code of Conduct';
+  const RADIO_CITE = 'FEMA CERT Radio Communications';
   function citeParts(c) {
     const isT = (x) => /^T-\d+$/.test(x), isC = (x) => /^C-(cover|\d+)$/.test(x), isMT = (x) => x === 'MT';
-    const f = (c || []).filter((x) => !isT(x) && !isC(x) && !isMT(x)), t = (c || []).filter(isT).map((x) => x.slice(2));
+    const isPoster = (x) => x === 'POSTER', isRC = (x) => /^RC-\d+$/.test(x);
+    const f = (c || []).filter((x) => !isT(x) && !isC(x) && !isMT(x) && !isPoster(x) && !isRC(x)), t = (c || []).filter(isT).map((x) => x.slice(2));
     const cc = (c || []).filter(isC).map((x) => x.slice(2));
+    const rc = (c || []).filter(isRC);
     const out = [];
     if (f.length) out.push(FEMA_CITE + ', p. ' + f.join(', '));
     if (t.length) out.push(TRIAGE_CITE + ', p. ' + t.join(', '));
-    if ((c || []).some(isMT)) out.push('Milton Township CERT (Diane Lehrman)');
+    if (rc.length) out.push(RADIO_CITE + ', p. ' + rc.join(', '));
+    if ((c || []).some(isMT)) out.push('Local protocol \u00B7 MTLT');
+    if ((c || []).some(isPoster)) out.push('Triage Poster: Diane Lehrman, used with permission');
     if (cc.length) {
       const pg = cc.filter((x) => x !== 'cover');
       out.push(COC_CITE + ', ' + [cc.includes('cover') ? 'cover' : '', pg.length ? 'p. ' + pg.join(', ') : ''].filter(Boolean).join(', '));
@@ -142,12 +147,12 @@
       <figcaption class="sc-head"><strong>START Triage</strong><span>Assess, treat (use bystanders)</span><span>When you have a color: STOP \u00B7 TAG \u00B7 MOVE ON</span></figcaption>
       ${row('minor', 'MINOR', 'G', '<p>Move walking wounded</p>')}
       ${row('black', 'BLACK', 'B', '<p>No respirations after 2 attempts to open the airway</p>')}
-      ${row('immediate', 'IMMEDIATE', 'R', '<ul><li>Breathing but unconscious</li><li>Respirations \u2265 30/min</li><li>Capillary refill \u2265 2 seconds. Control bleeding.</li><li>Unable to follow simple commands</li></ul>')}
+      ${row('immediate', 'IMMEDIATE', 'R', '<ul><li>Respirations \u2265 30/min</li><li>Capillary refill \u2265 2 seconds. Control bleeding.</li><li>Unable to follow simple commands</li></ul>')}
       ${row('delayed', 'DELAYED', 'Y', '<p>Otherwise (follows simple commands, not mobile)</p>')}
       <div class="sc-remember"><strong>REMEMBER</strong><span>Respirations \u2265 30</span><span>Perfusion \u2265 2 seconds</span><span>Mental status: Can Do</span></div>
       <p class="sc-note">Child triage: 8 years old or less, use mental status.</p>
       <p class="sc-note sc-emph">Triage is based on RPM and not the injury. Two people can have the exact injury, but are different categories of triage.</p>
-      <p class="cite">Source: Milton Township CERT (Diane Lehrman).</p>
+      <p class="cite">Triage Poster: Diane Lehrman, used with permission.</p>
     </figure>`;
   }
 
@@ -446,7 +451,7 @@
         const k = g.cat + '|' + f;
         return `<div class="trow"><span class="tl">${esc(f)}</span><button type="button" class="minus" data-k="${esc(k)}" aria-label="${esc(g.cat + ' ' + f)} minus one">\u2212</button><span class="tv" aria-live="polite">${c[k] || 0}</span><button type="button" class="plus" data-k="${esc(k)}" aria-label="${esc(g.cat + ' ' + f)} plus one">+</button></div>`;
       }).join('')}</div>`).join('');
-      h += `<h3>Read-out for your team leader</h3><pre class="readout">${esc(readout())}</pre>`;
+      h += `<h3>Read-out for the IC</h3><pre class="readout">${esc(readout())}</pre>`;
       h += '<div class="btnrow"><button type="button" class="btn" id="tCopy">Copy read-out</button><button type="button" class="btn warn" id="tReset">Reset all counts</button></div>';
       h += '<p class="small muted">Write the official numbers on the paper form. This counter is only a memory aid.</p>';
       el.innerHTML = h;
@@ -767,6 +772,17 @@
     h += '<h2 class="apptitle" id="aboutName">CERT Field Guide\u2122 \u2013 Milton Township</h2>';
     h += '<div id="aboutCopy">';
     h += '<h2 id="ackH">Acknowledgments</h2><p id="ack">Designed and built by Paul Lindner with AI assistance, for use by the Milton Township CERT program.</p>';
+    h += '<p id="posterCredit">Triage Poster: Diane Lehrman, used with permission.</p>';
+    h += '<h2 id="mtltH">Milton Township Leadership Review Team (MTLT)</h2><ul class="plain" id="mtlt">';
+    h += '<li>David Sezonov, CERT Director</li>';
+    h += '<li>Debbie Mrozinski, CERT Deputy Director</li>';
+    h += '<li>Tony Carter, Radio &amp; Communications</li>';
+    h += '<li>Diane Lehrman, Medical &amp; Triage</li>';
+    h += '<li>Melissa Kita</li>';
+    h += '<li>Dottie Hemrick</li>';
+    h += '<li>Janice Gerzevske, Registration Coordinator CERT Training</li>';
+    h += '<li>Rob Sessner, President CERT Association of Illinois</li>';
+    h += '</ul>';
     h += '<h2 id="brandH">Copyright and branding</h2>';
     h += '<p id="copyright">\u00a9 2026 Paul Lindner. All rights reserved in the original human-authored portions of this app, including eligible original text, code, artwork, and creative arrangement. No copyright is claimed in purely AI-generated material, public-domain works, or materials owned by others.</p>';
     h += '<p>CERT Field Guide\u2122 is used as an unregistered trademark identifying this app. No ownership of FEMA\u2019s name or branding is claimed.</p>';
